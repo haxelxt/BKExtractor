@@ -255,10 +255,6 @@ def summarize(grouped: dict[str, list[dict[str, str]]]) -> str:
             continue
         sizes = Counter(entry["pax"] for entry in entries)
         lines.append(format_slot_summary(slot, sizes))
-        for entry in entries:
-            rooms = ", ".join(entry["rooms"]) if entry["rooms"] else "(nessuna camera riconosciuta)"
-            lines.append(f"  - camere: {rooms} | pax: {entry['pax']} | note: {entry['note']}")
-        lines.append("")
     return "\n".join(lines)
 
 
@@ -282,11 +278,6 @@ def generate_pdf(grouped: dict[str, list[dict[str, str]]], output_path: Path) ->
             sizes = Counter(entry["pax"] for entry in entries)
             summary = format_slot_summary(slot, sizes)
             pdf.cell(200, 10, txt=summary, ln=True)
-            for entry in entries:
-                rooms = ", ".join(entry["rooms"]) if entry["rooms"] else "(nessuna camera riconosciuta)"
-                detail = f"  - camere: {rooms} | pax: {entry['pax']} | note: {entry['note']}"
-                pdf.cell(200, 10, txt=detail, ln=True)
-            pdf.ln(5)
 
         pdf.output(str(output_path))
     except Exception as e:

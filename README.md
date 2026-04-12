@@ -2,12 +2,7 @@
 
 ## Prototipo aggregazione colazione
 
-Questo prototipo legge un file con le colonne `Sist`, `pax` e `note cucina` e genera un PDF con il numero di tavoli per fascia oraria:
-
-- `7:00-8:00`
-- `8:00-9:00`
-- `9:00-10:00`
-- `10:00-11:00`
+Questo prototipo legge un file con le colonne `Sist`, `pax` e `note cucina` e genera un PDF con il numero di tavoli per fascia oraria (es. "7:00-8:00: 1x6, 1x3").
 
 Supporta i seguenti formati:
 
@@ -57,7 +52,7 @@ Per verificare che l'output sia corretto, usa il sample fornito:
 python breakfast_table_aggregator.py sample_input.csv
 ```
 
-Questo genererà automaticamente un file `sample_input.pdf` con i risultati aggregati.
+Questo genererà automaticamente un file `sample_input.pdf` con i risultati aggregati (solo numeri finali per fascia oraria, es. "7:00-8:00: 1x6, 1x3").
 
 Se il PDF non viene creato, assicurati che le dipendenze siano installate e che non ci siano errori (il programma stamperà eventuali errori in console).
 
