@@ -18,6 +18,11 @@ try:
 except ImportError:
     pd = None
 
+try:
+    from fpdf import FPDF
+except ImportError:
+    FPDF = None
+
 TIME_SLOTS = [
     "7:00-8:00",
     "8:00-9:00",
@@ -228,7 +233,35 @@ def summarize(grouped: dict[str, list[dict[str, str]]]) -> str:
     return "\n".join(lines)
 
 
-def load_and_display(path: Path, output_widget: scrolledtext.ScrolledText, status_label: tk.Label) -> None:
+def generate_pdf(grouped: dict[str, list[dict[str, str]]], output_path: Path) -> None:
+    if FPDF is None:
+        raise ImportError("Per esportare in PDF serve fpdf. Installa le dipendenze con 'pip install -r requirements.txt'.")
+
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_font("Arial", size=12)
+
+    pdf.cell(200, 10, txt="Aggregazione tavoli colazione", ln=True, align='C')
+    pdf.ln(10)
+
+    for slot in TIME_SLOTS:
+        entries = grouped.get(slot, [])
+        if not entries:
+            pdf.cell(200, 10, txt=f"{slot}: nessun tavolo", ln=True)
+            continue
+        sizes = Counter(entry["pax"] for entry in entries)
+        summary = format_slot_summary(slot, sizes)
+        pdf.cell(200, 10, txt=summary, ln=True)
+        for entry in entries:
+            rooms = ", ".join(entry["rooms"]) if entry["rooms"] else "(nessuna camera riconosciuta)"
+            detail = f"  - camere: {rooms} | pax: {entry['pax']} | note: {entry['note']}"
+            pdf.cell(200, 10, txt=detail, ln=True)
+        pdf.ln(5)
+
+    pdf.output(str(output_path))
+
+
+def load_and_display(path: Path, output_widget: scrolledtext.ScrolledText, status_label: tk.Label, pdf_path: Path | None = None) -> None:
     try:
         rows = load_rows(path)
     except Exception as exc:
@@ -248,6 +281,13 @@ def load_and_display(path: Path, output_widget: scrolledtext.ScrolledText, statu
     output_widget.config(state="disabled")
     status_label.config(text=f"Caricato: {path.name}")
 
+    if pdf_path:
+        try:
+            generate_pdf(grouped, pdf_path)
+            messagebox.showinfo("Successo", f"PDF esportato in {pdf_path}")
+        except Exception as exc:
+            messagebox.showerror("Errore PDF", f"Impossibile esportare PDF: {exc}")
+
 
 def open_file(output_widget: scrolledtext.ScrolledText, status_label: tk.Label) -> None:
     file_path = filedialog.askopenfilename(
@@ -257,6 +297,34 @@ def open_file(output_widget: scrolledtext.ScrolledText, status_label: tk.Label) 
     if not file_path:
         return
     load_and_display(Path(file_path), output_widget, status_label)
+
+
+def export_pdf(output_widget: scrolledtext.ScrolledText, status_label: tk.Label) -> None:
+    if output_widget.get("1.0", tk.END).strip() == "":
+        messagebox.showwarning("Nessun dato", "Carica prima un file per esportare.")
+        return
+
+    pdf_path = filedialog.asksaveasfilename(
+        title="Salva PDF",
+        defaultextension=".pdf",
+        filetypes=[("PDF files", "*.pdf"), ("All files", "*")],
+    )
+    if not pdf_path:
+        return
+
+    # Ricarica i dati dal file caricato (assumendo che il nome sia nel widget)
+    text = output_widget.get("1.0", tk.END)
+    file_line = [line for line in text.split('\n') if line.startswith("File: ")][0]
+    file_path = file_line.replace("File: ", "").strip()
+    path = Path(file_path)
+
+    try:
+        rows = load_rows(path)
+        grouped = aggregate(rows)
+        generate_pdf(grouped, Path(pdf_path))
+        messagebox.showinfo("Successo", f"PDF esportato in {pdf_path}")
+    except Exception as exc:
+        messagebox.showerror("Errore", f"Impossibile esportare PDF: {exc}")
 
 
 def create_gui() -> None:
@@ -275,6 +343,9 @@ def create_gui() -> None:
 
     open_button = tk.Button(button_frame, text="Apri file", command=lambda: open_file(output_text, status_label))
     open_button.pack(side=tk.LEFT)
+
+    export_button = tk.Button(button_frame, text="Esporta PDF", command=lambda: export_pdf(output_text, status_label))
+    export_button.pack(side=tk.LEFT, padx=10)
 
     status_label = tk.Label(button_frame, text="Nessun file caricato", anchor=tk.W)
     status_label.pack(side=tk.LEFT, padx=10)
@@ -295,11 +366,17 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Aggrega tavoli colazione per fasce orarie da un file CSV/Excel/PDF con Sist, pax e note cucina.")
     parser.add_argument("file", type=Path, help="Percorso al file di input (.csv/.xlsx/.xls/.pdf)")
+    parser.add_argument("--output-pdf", type=Path, help="Percorso per salvare l'output in PDF")
     args = parser.parse_args()
 
     rows = load_rows(args.file)
     grouped = aggregate(rows)
-    print(summarize(grouped))
+
+    if args.output_pdf:
+        generate_pdf(grouped, args.output_pdf)
+        print(f"PDF esportato in {args.output_pdf}")
+    else:
+        print(summarize(grouped))
 
 
 if __name__ == "__main__":

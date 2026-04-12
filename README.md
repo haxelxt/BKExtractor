@@ -15,6 +15,8 @@ Supporta i seguenti formati:
 - `Excel` (`.xlsx`, `.xls`)
 - `PDF`
 
+L'output può essere visualizzato nella GUI o esportato in PDF.
+
 ### Installazione dipendenze
 
 ```bash
@@ -59,6 +61,12 @@ Oppure usa ancora la modalità terminale con un file di input:
 
 ```bash
 python breakfast_table_aggregator.py sample_input.csv
+```
+
+Per esportare direttamente in PDF dalla CLI:
+
+```bash
+python breakfast_table_aggregator.py sample_input.csv --output-pdf output.pdf
 ```
 
 ### File principali
