@@ -21,6 +21,32 @@ Supporta i seguenti formati:
 pip install -r requirements.txt
 ```
 
+### Creazione eseguibile standalone
+
+Per creare un eseguibile che non richiede Python installato sui PC target:
+
+1. Installa PyInstaller:
+   ```bash
+   pip install pyinstaller
+   ```
+
+2. Crea l'eseguibile:
+   ```bash
+   pyinstaller --onefile --hidden-import=tkinter --hidden-import=tkinter.filedialog --hidden-import=tkinter.messagebox --hidden-import=tkinter.scrolledtext breakfast_table_aggregator.py
+   ```
+
+   - `--onefile`: crea un singolo file eseguibile
+   - `--hidden-import`: include moduli tkinter necessari
+
+   L'eseguibile sarà nella cartella `dist/`.
+
+3. Alternativamente, usa lo script di build:
+   ```bash
+   ./build_standalone.sh
+   ```
+
+**Nota**: L'eseguibile è specifico per l'OS e architettura dove è creato (es. Linux x64). Per altri OS, builda su quel sistema. Una volta creato, può essere copiato e eseguito su PC simili senza installare Python o dipendenze.
+
 ### Esempio di esecuzione
 
 Esegui il programma in modalità GUI:
@@ -40,3 +66,4 @@ python breakfast_table_aggregator.py sample_input.csv
 - `breakfast_table_aggregator.py`: script di aggregazione con interfaccia grafica Tkinter
 - `sample_input.csv`: esempio di dati in ingresso
 - `requirements.txt`: dipendenze per leggere Excel e PDF
+- `build_standalone.sh`: script per creare l'eseguibile standalone
