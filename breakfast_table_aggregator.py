@@ -215,6 +215,35 @@ def load_pdf(path: Path) -> list[dict[str, str]]:
 
 
 def aggregate(rows: list[dict[str, str]]) -> dict[str, list[dict[str, str]]]:
+    grouped = defaultdict(list)
+    for row in rows:
+        sist = row.get("Sist", "")
+        pax_raw = row.get("pax", "0").strip()
+        note = row.get("note cucina", "")
+        rooms = parse_rooms(sist) or parse_rooms(note)
+        slot = parse_time_slot(note or sist)
+        try:
+            pax_value = int(pax_raw)
+        except ValueError:
+            pax_value = 0
+
+        if len(rooms) > 1 and "per camera" in note.lower():
+            total_pax = pax_value * len(rooms)
+        elif len(rooms) > 1 and pax_value > 0 and pax_value <= 4:
+            total_pax = pax_value * len(rooms)
+        else:
+            total_pax = pax_value
+
+        if total_pax <= 0 and rooms:
+            total_pax = len(rooms) * 2
+
+        grouped[slot].append({
+            "rooms": rooms,
+            "pax": total_pax,
+            "raw_pax": pax_raw,
+            "note": note,
+        })
+    return grouped
 
 
 def summarize(grouped: dict[str, list[dict[str, str]]]) -> str:
@@ -237,28 +266,31 @@ def generate_pdf(grouped: dict[str, list[dict[str, str]]], output_path: Path) ->
     if FPDF is None:
         raise ImportError("Per esportare in PDF serve fpdf. Installa le dipendenze con 'pip install -r requirements.txt'.")
 
-    pdf = FPDF()
-    pdf.add_page()
-    pdf.set_font("Arial", size=12)
+    try:
+        pdf = FPDF()
+        pdf.add_page()
+        pdf.set_font("Arial", size=12)
 
-    pdf.cell(200, 10, txt="Aggregazione tavoli colazione", ln=True, align='C')
-    pdf.ln(10)
+        pdf.cell(200, 10, txt="Aggregazione tavoli colazione", ln=True, align='C')
+        pdf.ln(10)
 
-    for slot in TIME_SLOTS:
-        entries = grouped.get(slot, [])
-        if not entries:
-            pdf.cell(200, 10, txt=f"{slot}: nessun tavolo", ln=True)
-            continue
-        sizes = Counter(entry["pax"] for entry in entries)
-        summary = format_slot_summary(slot, sizes)
-        pdf.cell(200, 10, txt=summary, ln=True)
-        for entry in entries:
-            rooms = ", ".join(entry["rooms"]) if entry["rooms"] else "(nessuna camera riconosciuta)"
-            detail = f"  - camere: {rooms} | pax: {entry['pax']} | note: {entry['note']}"
-            pdf.cell(200, 10, txt=detail, ln=True)
-        pdf.ln(5)
+        for slot in TIME_SLOTS:
+            entries = grouped.get(slot, [])
+            if not entries:
+                pdf.cell(200, 10, txt=f"{slot}: nessun tavolo", ln=True)
+                continue
+            sizes = Counter(entry["pax"] for entry in entries)
+            summary = format_slot_summary(slot, sizes)
+            pdf.cell(200, 10, txt=summary, ln=True)
+            for entry in entries:
+                rooms = ", ".join(entry["rooms"]) if entry["rooms"] else "(nessuna camera riconosciuta)"
+                detail = f"  - camere: {rooms} | pax: {entry['pax']} | note: {entry['note']}"
+                pdf.cell(200, 10, txt=detail, ln=True)
+            pdf.ln(5)
 
-    pdf.output(str(output_path))
+        pdf.output(str(output_path))
+    except Exception as e:
+        raise RuntimeError(f"Errore nella creazione del PDF: {e}")
 
 
 def load_and_display(path: Path, output_widget: scrolledtext.ScrolledText, status_label: tk.Label, pdf_path: Path | None = None) -> None:
@@ -366,17 +398,23 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Aggrega tavoli colazione per fasce orarie da un file CSV/Excel/PDF con Sist, pax e note cucina.")
     parser.add_argument("file", type=Path, help="Percorso al file di input (.csv/.xlsx/.xls/.pdf)")
-    parser.add_argument("--output-pdf", type=Path, help="Percorso per salvare l'output in PDF")
+    parser.add_argument("--output-pdf", type=Path, help="Percorso per salvare l'output in PDF (default: <input>.pdf)")
     args = parser.parse_args()
 
-    rows = load_rows(args.file)
+    try:
+        rows = load_rows(args.file)
+    except Exception as e:
+        print(f"Errore nel caricamento del file: {e}")
+        return
+
     grouped = aggregate(rows)
 
-    if args.output_pdf:
-        generate_pdf(grouped, args.output_pdf)
-        print(f"PDF esportato in {args.output_pdf}")
-    else:
-        print(summarize(grouped))
+    output_pdf = args.output_pdf or args.file.with_suffix('.pdf')
+    try:
+        generate_pdf(grouped, output_pdf)
+        print(f"PDF esportato in {output_pdf}")
+    except Exception as e:
+        print(f"Errore nella generazione del PDF: {e}")
 
 
 if __name__ == "__main__":

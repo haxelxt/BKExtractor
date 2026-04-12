@@ -2,7 +2,7 @@
 
 ## Prototipo aggregazione colazione
 
-Questo prototipo legge un file con le colonne `Sist`, `pax` e `note cucina` e restituisce il numero di tavoli per fascia oraria:
+Questo prototipo legge un file con le colonne `Sist`, `pax` e `note cucina` e genera un PDF con il numero di tavoli per fascia oraria:
 
 - `7:00-8:00`
 - `8:00-9:00`
@@ -15,7 +15,7 @@ Supporta i seguenti formati:
 - `Excel` (`.xlsx`, `.xls`)
 - `PDF`
 
-L'output può essere visualizzato nella GUI o esportato in PDF.
+L'output è sempre un file PDF.
 
 ### Installazione dipendenze
 
@@ -49,25 +49,25 @@ Per creare un eseguibile che non richiede Python installato sui PC target:
 
 **Nota**: L'eseguibile è specifico per l'OS e architettura dove è creato (es. Linux x64). Per altri OS, builda su quel sistema. Una volta creato, può essere copiato e eseguito su PC simili senza installare Python o dipendenze.
 
-### Esempio di esecuzione
+### Test dell'output
 
-Esegui il programma in modalità GUI:
-
-```bash
-python breakfast_table_aggregator.py
-```
-
-Oppure usa ancora la modalità terminale con un file di input:
+Per verificare che l'output sia corretto, usa il sample fornito:
 
 ```bash
 python breakfast_table_aggregator.py sample_input.csv
 ```
 
-Per esportare direttamente in PDF dalla CLI:
+Questo genererà automaticamente un file `sample_input.pdf` con i risultati aggregati.
+
+Se il PDF non viene creato, assicurati che le dipendenze siano installate e che non ci siano errori (il programma stamperà eventuali errori in console).
+
+Per specificare un nome PDF diverso:
 
 ```bash
-python breakfast_table_aggregator.py sample_input.csv --output-pdf output.pdf
+python breakfast_table_aggregator.py sample_input.csv --output-pdf risultati.pdf
 ```
+
+Il PDF conterrà l'aggregazione dei tavoli per fascia oraria.
 
 ### File principali
 
