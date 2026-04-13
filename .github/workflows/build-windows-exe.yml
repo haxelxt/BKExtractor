@@ -1,0 +1,64 @@
+name: Build Windows .exe
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install pyinstaller
+    
+    - name: Build Windows .exe
+      run: |
+        pyinstaller --onefile `
+          --hidden-import=tkinter `
+          --hidden-import=tkinter.filedialog `
+          --hidden-import=tkinter.messagebox `
+          --hidden-import=tkinter.scrolledtext `
+          --hidden-import=fpdf `
+          --hidden-import=pandas `
+          --hidden-import=pdfplumber `
+          --hidden-import=openpyxl `
+          --hidden-import=xlrd `
+          --hidden-import=collections `
+          --hidden-import=re `
+          --hidden-import=csv `
+          --hidden-import=pathlib `
+          breakfast_table_aggregator.py
+    
+    - name: Prepare release files
+      run: |
+        mkdir release
+        copy dist\breakfast_table_aggregator.exe release\
+        copy requirements.txt release\
+        copy sample_input.csv release\
+        copy README.md release\
+    
+    - name: Upload artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: breakfast-table-aggregator-windows
+        path: release/
+    
+    - name: Create Release
+      uses: softprops/action-gh-release@v1
+      if: startsWith(github.ref, 'refs/tags/')
+      with:
+        files: release/*
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

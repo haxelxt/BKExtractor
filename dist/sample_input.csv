@@ -1,0 +1,9 @@
+Sist,pax,note cucina
+100 101 102,2,camera 100 101 102 insieme colazione ore 7:00
+200,3,camera 200 colazione 7:00-8:00
+201 202,2,camera 201 202 insieme per camera 2 pax colazione 8:00
+300,1,solo camera 300 colazione 8:00-9:00
+301 302 303,2,camera 301 302 303 insieme colazione 9:00
+400,4,camera 400 colazione 9:00-10:00
+401 402,3,camera 401 402 insieme colazione 10:00
+500,2,camera 500 colazione 10:00-11:00
