@@ -18,31 +18,58 @@ L'output è sempre un file PDF.
 pip install -r requirements.txt
 ```
 
+Per creare eseguibili standalone, installa anche PyInstaller:
+```bash
+pip install pyinstaller
+```
+
 ### Creazione eseguibile standalone
 
-Per creare un eseguibile che non richiede Python installato sui PC target:
+**Importante**: Poiché il progetto è su Linux, per creare un .exe funzionante su Windows, il build deve avvenire su un sistema Windows. Ecco il workflow:
 
-1. Installa PyInstaller:
-   ```bash
+#### Workflow: Build su Windows da Linux
+
+1. **Copia i file su Windows**:
+   - Copia `breakfast_table_aggregator.py`, `requirements.txt`, `sample_input.csv` su un PC Windows
+   - Assicurati che Python sia installato su Windows
+
+2. **Build su Windows**:
+   ```cmd
+   pip install -r requirements.txt
    pip install pyinstaller
+   pyinstaller --onefile --hidden-import=tkinter --hidden-import=tkinter.filedialog --hidden-import=tkinter.messagebox --hidden-import=tkinter.scrolledtext --hidden-import=fpdf --hidden-import=pandas --hidden-import=pdfplumber --hidden-import=openpyxl --hidden-import=xlrd --hidden-import=collections --hidden-import=re --hidden-import=csv --hidden-import=pathlib breakfast_table_aggregator.py
    ```
 
-2. Crea l'eseguibile:
-   ```bash
-   pyinstaller --onefile --hidden-import=tkinter --hidden-import=tkinter.filedialog --hidden-import=tkinter.messagebox --hidden-import=tkinter.scrolledtext breakfast_table_aggregator.py
-   ```
+3. **Copia .exe su Linux**:
+   - Copia `dist\breakfast_table_aggregator.exe` dal PC Windows al sistema Linux
 
-   - `--onefile`: crea un singolo file eseguibile
-   - `--hidden-import`: include moduli tkinter necessari
-
-   L'eseguibile sarà nella cartella `dist/`.
-
-3. Alternativamente, usa lo script di build:
+4. **Packaging su Linux**:
    ```bash
    ./build_standalone.sh
    ```
+   Questo creerà `dist/breakfast_table_aggregator_windows.zip` contenente il .exe, README e sample.
 
-**Nota**: L'eseguibile è specifico per l'OS e architettura dove è creato (es. Linux x64). Per altri OS, builda su quel sistema. Una volta creato, può essere copiato e eseguito su PC simili senza installare Python o dipendenze.
+#### Build su Linux (per sistemi Linux/Mac)
+Se vuoi distribuire su Linux/Mac, usa:
+```bash
+./build_standalone.sh
+```
+Crea `dist/breakfast_table_aggregator_linux.tar.gz` con binario Linux.
+
+#### Note importanti
+- **Cross-platform**: Il codice Python funziona su Windows/Linux/Mac
+- **Eseguibili specifici**: Ogni OS richiede build sul sistema target
+- **Distribuzione**: Copia l'eseguibile (.exe su Windows, binario su Linux/Mac) sui PC target
+- **Packaging su Linux**: Anche se buildi su Windows, puoi impacchettare il .exe su Linux in un installer o archivio
+
+#### Packaging su Linux del .exe Windows
+Workflow completo:
+
+1. **Su Windows**: builda il .exe come sopra
+2. **Copia su Linux**: sposta `breakfast_table_aggregator.exe` in `dist/`
+3. **Su Linux**: esegui `./build_standalone.sh` per creare il ZIP
+
+Il file `dist/breakfast_table_aggregator_windows.zip` può essere distribuito ed estratto su PC Windows.
 
 ### Test dell'output
 
@@ -69,4 +96,5 @@ Il PDF conterrà l'aggregazione dei tavoli per fascia oraria.
 - `breakfast_table_aggregator.py`: script di aggregazione con interfaccia grafica Tkinter
 - `sample_input.csv`: esempio di dati in ingresso
 - `requirements.txt`: dipendenze per leggere Excel e PDF
-- `build_standalone.sh`: script per creare l'eseguibile standalone
+- `build_standalone.sh`: script per creare pacchetti distribubili su Linux
+- `WINDOWS_BUILD_README.md`: istruzioni per buildare .exe su Windows

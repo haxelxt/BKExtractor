@@ -3,3 +3,4 @@ openpyxl
 xlrd
 pdfplumber
 fpdf
+# pyinstaller  # Opzionale, per creare eseguibili standalone
